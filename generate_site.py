@@ -34,7 +34,7 @@ CN_FALLBACK_JS = """<script>
 (function(){
   try {
     var tz = '';
-    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase(); } catch (e) {}
     var lang = (navigator.language || '').toLowerCase();
     var cn = /^asia\\/(shanghai|chongqing|harbin|urumqi|kashgar)$/.test(tz)
           || lang === 'zh' || lang === 'zh-cn' || lang === 'zh_cn';
