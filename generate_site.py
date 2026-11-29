@@ -27,6 +27,34 @@ SITE_URL = "https://www.taomindapp.com/library/"
 APP_NAME = "TaoMind"
 APP_URL = "https://apps.apple.com/app/id6792008756"
 
+# 中国大陆区 App Store 没有上架（cn lookup / cn 产品页 404，见 2026-11-29 排查）。
+# 中国区访客点「装进手机」只会落到 App Store 首页，所以在 /problems/ 页做兜底：
+# 识别到中国大陆时区或 zh-CN 时，把主按钮换成「在网页里读这一章」，指向该章章节页。
+CN_FALLBACK_JS = """<script>
+(function(){
+  try {
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var lang = (navigator.language || '').toLowerCase();
+    var cn = /^asia\\/(shanghai|chongqing|harbin|urumqi|kashgar)$/.test(tz)
+          || lang === 'zh' || lang === 'zh-cn' || lang === 'zh_cn';
+    if (!cn) return;
+    var btn = document.getElementById('pocket-btn');
+    if (!btn) return;
+    btn.setAttribute('href', btn.getAttribute('data-cn-href'));
+    var z = btn.querySelector('.zh'), e = btn.querySelector('.en');
+    if (z) z.textContent = '在网页里读这一章 →';
+    if (e) e.textContent = 'Read this chapter here →';
+    var note = document.getElementById('pocket-note');
+    if (note) {
+      var nz = note.querySelector('.zh'), ne = note.querySelector('.en');
+      if (nz) nz.textContent = 'TaoMind 暂未在中国大陆区 App Store 上架；这一章的原文、白话和今天能做的那件事，网页上都能读。';
+      if (ne) ne.textContent = 'TaoMind is not listed on the China App Store yet. The verse, the commentary and the one small action are all readable on this page.';
+    }
+  } catch (err) {}
+})();
+</script>"""
+
 LIB_DIR = r"D:\projects\taomind-Streamlit"
 
 SOURCE_META = {
@@ -523,8 +551,8 @@ def build_problem_page(p, ttc_by_num, all_problems):
 <h2>{span("今天可以做的一件事", "One thing to do today")}</h2>
 <div class="action-box">{span(p['action'], p['action_en'])}</div>
 <div class="cta">
-  <a class="btn" href="{APP_URL}">{span("把这个方法装进手机 →", "Put this in your pocket →")}</a>
-  <p>{span(APP_NAME + "：写下你的处境，给你对症的那一章，每天一句，连续打卡 7 天免费得 7 天 Pro。", APP_NAME + ": describe your situation, get the chapter that fits, one verse a day. Seven days in a row earns a week of Pro.")}</p>
+  <a class="btn" id="pocket-btn" href="{APP_URL}" data-cn-href="{BASE_REL}tao-te-ching/chapter-{p['chapter']}.html">{span("把这个方法装进手机 →", "Put this in your pocket →")}</a>
+  <p id="pocket-note">{span(APP_NAME + "：写下你的处境，给你对症的那一章，每天一句，连续打卡 7 天免费得 7 天 Pro。", APP_NAME + ": describe your situation, get the chapter that fits, one verse a day. Seven days in a row earns a week of Pro.")}</p>
 </div>
 <div class="list-group">
   <h3>{span("也许你还在困扰", "You might also be stuck on")}</h3>
@@ -534,7 +562,8 @@ def build_problem_page(p, ttc_by_num, all_problems):
   <span>© 2026 {APP_NAME}</span>
   <span><a href="{BASE_REL}index.html">{span("全部经文", "All chapters")}</a></span>
 </footer>
-</div>"""
+</div>
+{CN_FALLBACK_JS}"""
     return page_shell(title, description, canonical, body)
 
 

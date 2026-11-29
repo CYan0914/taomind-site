@@ -90,8 +90,8 @@ html[data-lang="en"] .lang-sw [data-lang="en"] { background:var(--accent); color
 <h2><span class="zh">今天可以做的一件事</span><span class="en">One thing to do today</span></h2>
 <div class="action-box"><span class="zh">今天只扔一件东西。扔完不要想它，去喝杯水。</span><span class="en">Throw out exactly one thing today. Don&#x27;t think about it afterwards. Go drink some water.</span></div>
 <div class="cta">
-  <a class="btn" href="https://apps.apple.com/app/id6792008756"><span class="zh">把这个方法装进手机 →</span><span class="en">Put this in your pocket →</span></a>
-  <p><span class="zh">TaoMind：写下你的处境，给你对症的那一章，每天一句，连续打卡 7 天免费得 7 天 Pro。</span><span class="en">TaoMind: describe your situation, get the chapter that fits, one verse a day. Seven days in a row earns a week of Pro.</span></p>
+  <a class="btn" id="pocket-btn" href="https://apps.apple.com/app/id6792008756" data-cn-href="../tao-te-ching/chapter-48.html"><span class="zh">把这个方法装进手机 →</span><span class="en">Put this in your pocket →</span></a>
+  <p id="pocket-note"><span class="zh">TaoMind：写下你的处境，给你对症的那一章，每天一句，连续打卡 7 天免费得 7 天 Pro。</span><span class="en">TaoMind: describe your situation, get the chapter that fits, one verse a day. Seven days in a row earns a week of Pro.</span></p>
 </div>
 <div class="list-group">
   <h3><span class="zh">也许你还在困扰</span><span class="en">You might also be stuck on</span></h3>
@@ -102,5 +102,29 @@ html[data-lang="en"] .lang-sw [data-lang="en"] { background:var(--accent); color
   <span><a href="../index.html"><span class="zh">全部经文</span><span class="en">All chapters</span></a></span>
 </footer>
 </div>
+<script>
+(function(){
+  try {
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var lang = (navigator.language || '').toLowerCase();
+    var cn = /^asia\/(shanghai|chongqing|harbin|urumqi|kashgar)$/.test(tz)
+          || lang === 'zh' || lang === 'zh-cn' || lang === 'zh_cn';
+    if (!cn) return;
+    var btn = document.getElementById('pocket-btn');
+    if (!btn) return;
+    btn.setAttribute('href', btn.getAttribute('data-cn-href'));
+    var z = btn.querySelector('.zh'), e = btn.querySelector('.en');
+    if (z) z.textContent = '在网页里读这一章 →';
+    if (e) e.textContent = 'Read this chapter here →';
+    var note = document.getElementById('pocket-note');
+    if (note) {
+      var nz = note.querySelector('.zh'), ne = note.querySelector('.en');
+      if (nz) nz.textContent = 'TaoMind 暂未在中国大陆区 App Store 上架；这一章的原文、白话和今天能做的那件事，网页上都能读。';
+      if (ne) ne.textContent = 'TaoMind is not listed on the China App Store yet. The verse, the commentary and the one small action are all readable on this page.';
+    }
+  } catch (err) {}
+})();
+</script>
 </body>
 </html>
