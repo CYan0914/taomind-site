@@ -469,7 +469,7 @@ def build_index(content):
 </div>
 <footer class="site">
   <span>© 2026 {APP_NAME}</span>
-  <span><a href="{BASE_REL}sitemap.xml"><span class="zh">站点地图</span><span class="en">Sitemap</span></a></span>
+  <span><a href="https://www.taomindapp.com/library/sitemap.xml"><span class="zh">站点地图</span><span class="en">Sitemap</span></a></span>
 </footer>
 </div>"""
     return page_shell(
@@ -688,6 +688,7 @@ def main():
 
     # sitemap
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
+               '<?xml-stylesheet type="text/xsl" href="sitemap.xsl"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
                f"  <url><loc>{SITE_URL}</loc><lastmod>{git_lastmod(os.path.join(OUT_DIR, 'index.html'))}</lastmod></url>"]
     for u, fp in sorted(set(urls)):
@@ -695,6 +696,10 @@ def main():
     sitemap.append("</urlset>")
     with io.open(os.path.join(OUT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write("\n".join(sitemap))
+    # 浏览器可读样式（Google 不读），让裸 XML 不再显示 "no style information"
+    _xsl = os.path.join(BASE_DIR, "sitemap.xsl")
+    if os.path.isfile(_xsl):
+        shutil.copy2(_xsl, os.path.join(OUT_DIR, "sitemap.xsl"))
 
     # robots
     with io.open(os.path.join(OUT_DIR, "robots.txt"), "w", encoding="utf-8") as f:
