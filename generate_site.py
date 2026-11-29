@@ -28,7 +28,7 @@ APP_NAME = "TaoMind"
 APP_URL = "https://apps.apple.com/app/id6792008756"
 
 # 邮件课订阅表单：填上 Buttondown 用户名才会渲染（空 = 不输出，避免指向死接口）
-BUTTONDOWN_USER = ""
+BUTTONDOWN_USER = "zjsxzhj"
 
 SUBSCRIBE_BLOCK = """<div style="margin:2.5rem 0 0;padding:1.2rem 1.25rem;border:1px solid #e3ddd0;border-radius:10px;background:#fbf9f4;">
   <p style="margin:0;font-size:1.02rem;color:#3d372f;">{label}</p>
