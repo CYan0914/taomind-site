@@ -10,7 +10,11 @@ import io
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
+
+from problems_data import PROBLEMS
 
 LIBRARY_PATH = r"D:\projects\taomind-Streamlit\library_content.py"  # 保留兼容：实际走 LIB_DIR + SOURCE_FILES
 ICON_PATH = r"C:\Users\Cyan\Desktop\TaoMind-iOS\Resources\Assets.xcassets\AppIcon.appiconset\AppIcon.png"
@@ -245,6 +249,21 @@ def chapter_canonical(source, num):
     return SITE_URL + chapter_url(source, num)
 
 
+def git_lastmod(path):
+    """sitemap 用：该页面最后一次 git 提交的日期；查不到就退回今天。"""
+    try:
+        rel = os.path.relpath(path, BASE_DIR)
+        out = subprocess.check_output(
+            ["git", "-C", BASE_DIR, "log", "-1", "--format=%cs", "--", rel],
+            stderr=subprocess.DEVNULL)
+        s = out.decode("utf-8", "ignore").strip()
+        if s:
+            return s
+    except Exception:
+        pass
+    return time.strftime("%Y-%m-%d")
+
+
 def build_chapter_page(c, prev_c=None, next_c=None, seq=0, total=0):
     """章节页：正文/标题/导航全部双语，靠 html[data-lang] 二选一。"""
     source = c["source"]
@@ -295,6 +314,20 @@ def build_chapter_page(c, prev_c=None, next_c=None, seq=0, total=0):
     verse_html = esc(c.get("verse_text") or "")
     intro = teaser(c.get("commentary"))
 
+    # 反向内链：章节页 → 对应该章的问题落地页（/problems/xxx.html）
+    related_html = ""
+    if is_en and source == "Tao Te Ching":
+        rel_p = next((p for p in PROBLEMS if p.get("chapter") == num), None)
+        if rel_p:
+            related_html = (
+                '<div style="margin-top:2.5rem;padding:1.1rem 1.25rem;border:1px solid #e3ddd0;'
+                'border-radius:10px;background:#fbf9f4;">\n'
+                f'  <p style="margin:0 0 .5rem;font-size:.82rem;color:#8a8175;">'
+                f'{span("困在这个处境", "Stuck in this situation")}</p>\n'
+                f'  <a style="color:#8a6d3b;text-decoration:none;font-size:1rem;line-height:1.5;" '
+                f'href="../problems/{rel_p["slug"]}.html">{span(rel_p["h1"], rel_p["h1_en"])}</a>\n'
+                '</div>\n')
+
     footer_total = span(f"全部 {total} {meta['zhUnit']}", f"All {total} chapters") if total else span("全部经文", "All chapters")
 
     body = f"""<div class="container">
@@ -311,7 +344,7 @@ def build_chapter_page(c, prev_c=None, next_c=None, seq=0, total=0):
   <a class="btn" href="{APP_URL}">{span("在 " + APP_NAME + " 读完整精讲 →", "Read the full commentary in " + APP_NAME + " →")}</a>
   <p>{span("完整白话精讲、反思与每日修习都在 TaoMind App。", "The complete plain-language commentary, reflection and daily practice are in the " + APP_NAME + " app.")}</p>
 </div>
-<div class="pager">
+{related_html}<div class="pager">
   {prev_link}
   {next_link}
 </div>
@@ -541,7 +574,6 @@ def main():
     # 否则 favicon 和导航会指向 /library/ problems/favicon.png 这种不存在的路径。
     global BASE_REL
     content = load_content()
-    from problems_data import PROBLEMS
     try:
         if os.path.isdir(OUT_DIR):
             shutil.rmtree(OUT_DIR)
@@ -574,7 +606,7 @@ def main():
         os.makedirs(sub, exist_ok=True)
         with io.open(os.path.join(sub, "index.html"), "w", encoding="utf-8") as f:
             f.write(build_source_index(source, items))
-        urls.append(SITE_URL + slugify_source(source) + "/")
+        urls.append((SITE_URL + slugify_source(source) + "/", os.path.join(sub, "index.html")))
 
         # 该 source 内第几条（1-based）就是 URL 编号，保证同一 source 内唯一连续
         for idx, c in enumerate(items):
@@ -585,7 +617,7 @@ def main():
             html_page = build_chapter_page(c, prev_c, next_c, seq=seq, total=len(items))
             with io.open(fn, "w", encoding="utf-8") as f:
                 f.write(html_page)
-            urls.append(chapter_canonical(source, seq))
+            urls.append((chapter_canonical(source, seq), fn))
 
     # 问题型落地页：/problems/
     ttc_by_num = {
@@ -596,18 +628,19 @@ def main():
     os.makedirs(prob_dir, exist_ok=True)
     with io.open(os.path.join(prob_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(build_problems_index(PROBLEMS))
-    urls.append(SITE_URL + "problems/")
+    urls.append((SITE_URL + "problems/", os.path.join(prob_dir, "index.html")))
     for p in PROBLEMS:
-        with io.open(os.path.join(prob_dir, p["slug"] + ".html"), "w", encoding="utf-8") as f:
+        pf = os.path.join(prob_dir, p["slug"] + ".html")
+        with io.open(pf, "w", encoding="utf-8") as f:
             f.write(build_problem_page(p, ttc_by_num, PROBLEMS))
-        urls.append(SITE_URL + "problems/" + p["slug"] + ".html")
+        urls.append((SITE_URL + "problems/" + p["slug"] + ".html", pf))
 
     # sitemap
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-               f"  <url><loc>{SITE_URL}</loc></url>"]
-    for u in sorted(set(urls)):
-        sitemap.append(f"  <url><loc>{u}</loc></url>")
+               f"  <url><loc>{SITE_URL}</loc><lastmod>{git_lastmod(os.path.join(OUT_DIR, 'index.html'))}</lastmod></url>"]
+    for u, fp in sorted(set(urls)):
+        sitemap.append(f"  <url><loc>{u}</loc><lastmod>{git_lastmod(fp)}</lastmod></url>")
     sitemap.append("</urlset>")
     with io.open(os.path.join(OUT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write("\n".join(sitemap))
