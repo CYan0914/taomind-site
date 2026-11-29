@@ -27,6 +27,19 @@ SITE_URL = "https://www.taomindapp.com/library/"
 APP_NAME = "TaoMind"
 APP_URL = "https://apps.apple.com/app/id6792008756"
 
+# 邮件课订阅表单：填上 Buttondown 用户名才会渲染（空 = 不输出，避免指向死接口）
+BUTTONDOWN_USER = ""
+
+SUBSCRIBE_BLOCK = """<div style="margin:2.5rem 0 0;padding:1.2rem 1.25rem;border:1px solid #e3ddd0;border-radius:10px;background:#fbf9f4;">
+  <p style="margin:0;font-size:1.02rem;color:#3d372f;">{label}</p>
+  <form action="https://buttondown.com/api/emails/embed-subscribe/{user}" method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0 0;">
+    <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" style="flex:1 1 220px;padding:.6rem .75rem;border:1px solid #d8d1c4;border-radius:8px;font-family:inherit;font-size:.95rem;">
+    <button type="submit" style="padding:.6rem 1.2rem;border:0;border-radius:8px;background:#8a6d3b;color:#fff;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer;">{btn}</button>
+  </form>
+  <p style="margin:.55rem 0 0;font-size:.8rem;color:#8a8175;">{note}</p>
+</div>
+"""
+
 # 中国大陆区 App Store 没有上架（cn lookup / cn 产品页 404，见 2026-11-29 排查）。
 # 中国区访客点「装进手机」只会落到 App Store 首页，所以在 /problems/ 页做兜底：
 # 识别到中国大陆时区或 zh-CN 时，把主按钮换成「在网页里读这一章」，指向该章章节页。
@@ -536,6 +549,15 @@ def build_problem_page(p, ttc_by_num, all_problems):
         f'<a href="{x["slug"]}.html">{span(x["h1"], x["h1_en"])}</a>' for x in others
     )
 
+    sub_block = ""
+    if BUTTONDOWN_USER:
+        sub_block = SUBSCRIBE_BLOCK.format(
+            user=BUTTONDOWN_USER,
+            label=span("每天一封，七天：一章经文 + 一个今天就能做完的动作。", "One email a morning for seven days: a chapter, and one small thing to do with it."),
+            btn=span("开始第一天 →", "Start day one →"),
+            note=span("免费，随时可退订。", "Free. Unsubscribe any time."),
+        )
+
     body = f"""<div class="container">
 <header class="site">
   <a class="logo" href="{BASE_REL}index.html"><img src="{BASE_REL}favicon.png" alt="" />{APP_NAME}</a>
@@ -550,7 +572,7 @@ def build_problem_page(p, ttc_by_num, all_problems):
 <div class="keyline">{span(p['quote_note'], p['quote_note_en'])}</div>
 <h2>{span("今天可以做的一件事", "One thing to do today")}</h2>
 <div class="action-box">{span(p['action'], p['action_en'])}</div>
-<div class="cta">
+{sub_block}<div class="cta">
   <a class="btn" id="pocket-btn" href="{APP_URL}" data-cn-href="{BASE_REL}tao-te-ching/chapter-{p['chapter']}.html">{span("把这个方法装进手机 →", "Put this in your pocket →")}</a>
   <p id="pocket-note">{span(APP_NAME + "：写下你的处境，给你对症的那一章，每天一句，连续打卡 7 天免费得 7 天 Pro。", APP_NAME + ": describe your situation, get the chapter that fits, one verse a day. Seven days in a row earns a week of Pro.")}</p>
 </div>
